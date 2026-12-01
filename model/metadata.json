@@ -1,0 +1,30 @@
+{
+  "modelName": "banana-ripeness-mobilenetv2",
+  "fruit": "banana",
+  "dataset": "Sapek007/banana-ripeness",
+  "labels": [
+    "unripe",
+    "ripe",
+    "overripe",
+    "rotten"
+  ],
+  "displayLabels": {
+    "unripe": "Unripe",
+    "ripe": "Ripe",
+    "overripe": "Overripe",
+    "rotten": "Rotten (Reject)"
+  },
+  "imageSize": 224,
+  "channels": 3,
+  "inputColorOrder": "RGB",
+  "inputRange": [
+    0,
+    255
+  ],
+  "normalization": "built_in_mobilenetv2_neg1_to_1",
+  "confidenceThreshold": 0.8,
+  "uncertainMessage": "Manual Checking Required",
+  "tfjsFormat": "graph_model",
+  "testAccuracy": 0.9911,
+  "acceptedAccuracyAt80": 0.9981
+}

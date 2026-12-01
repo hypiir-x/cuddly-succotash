@@ -1,0 +1,102 @@
+{
+  "dataset": "Sapek007/banana-ripeness",
+  "classNames": [
+    "unripe",
+    "ripe",
+    "overripe",
+    "rotten"
+  ],
+  "datasetCounts": {
+    "train": {
+      "unripe": 1902,
+      "ripe": 3522,
+      "overripe": 2349,
+      "rotten": 4020
+    },
+    "valid": {
+      "unripe": 167,
+      "ripe": 339,
+      "overripe": 229,
+      "rotten": 388
+    },
+    "test": {
+      "unripe": 110,
+      "ripe": 154,
+      "overripe": 113,
+      "rotten": 185
+    }
+  },
+  "testSamples": 562,
+  "overallAccuracy": 0.9911,
+  "macroF1": 0.9913,
+  "weightedF1": 0.9911,
+  "perClass": {
+    "unripe": {
+      "precision": 0.9909,
+      "recall": 0.9909,
+      "f1": 0.9909,
+      "support": 110
+    },
+    "ripe": {
+      "precision": 1.0,
+      "recall": 0.9935,
+      "f1": 0.9967,
+      "support": 154
+    },
+    "overripe": {
+      "precision": 0.9912,
+      "recall": 0.9912,
+      "f1": 0.9912,
+      "support": 113
+    },
+    "rotten": {
+      "precision": 0.9839,
+      "recall": 0.9892,
+      "f1": 0.9865,
+      "support": 185
+    }
+  },
+  "confusionMatrix": [
+    [
+      109,
+      0,
+      0,
+      1
+    ],
+    [
+      0,
+      153,
+      0,
+      1
+    ],
+    [
+      0,
+      0,
+      112,
+      1
+    ],
+    [
+      1,
+      0,
+      1,
+      183
+    ]
+  ],
+  "thresholdAnalysis": {
+    "confidenceThreshold": 0.8,
+    "acceptedCount": 534,
+    "acceptedRate": 0.9502,
+    "acceptedAccuracy": 0.9981,
+    "manualCheckCount": 28,
+    "manualCheckRate": 0.0498,
+    "manualCheckAccuracy": 0.8571,
+    "meanConfidenceOverall": 0.9366,
+    "meanConfidenceCorrect": 0.9389,
+    "meanConfidenceIncorrect": 0.6717
+  },
+  "trainingEpochs": {
+    "stage1": 8,
+    "stage2": 13,
+    "total": 21
+  }
+}

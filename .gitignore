@@ -1,0 +1,13 @@
+# Local TLS certificates / private keys
+server/*.pem
+
+# Redundant Colab archive & training logs
+training/fruit_ripeness_artifacts.zip
+training/*.log
+
+# Python, tool cache & OS artifacts
+__pycache__/
+*.pyc
+.impeccable/
+.DS_Store
+Thumbs.db

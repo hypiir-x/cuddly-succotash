@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Group 3 — AI Fruit Ripeness & Quality Sorting System</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-badge">G3</div>
+          <div>
+            <h1>AI Fruit Ripeness &amp; Quality Sorting System</h1>
+            <p class="subtitle">Banana Ripeness Classifier (MobileNetV2 TF.js) &bull; Simulated ESP32 + Servo + 16&times;2 LCD</p>
+          </div>
+        </div>
+        <div class="status-pills">
+          <span id="modelStatusPill" class="pill pill-warn">Model: Loading...</span>
+          <span id="cameraStatusPill" class="pill pill-muted">Camera: Idle</span>
+          <span id="latencyPill" class="pill pill-muted">Inference: -- ms</span>
+          <span id="hardwarePill" class="pill pill-info">ESP32: Simulated</span>
+        </div>
+      </header>
+
+      <main class="workspace-grid">
+        <!-- Left Column: Camera, Gate & Simulated Hardware -->
+        <section class="panel camera-panel">
+          <div class="panel-header">
+            <h2>Live Camera &amp; Sorting Gate</h2>
+            <span id="sourceModeBadge" class="badge">Standby</span>
+          </div>
+
+          <div id="viewportWrap" class="viewport-wrap">
+            <video id="webcamVideo" autoplay playsinline muted class="viewport-media mirrored hidden"></video>
+            <div id="viewportPlaceholder" class="viewport-placeholder">
+              <div class="placeholder-icon">&#128247;</div>
+              <p>Click <strong>Start Camera</strong> to test live with your webcam, or <strong>Upload Photo</strong> to test an image.</p>
+            </div>
+
+            <div id="roiOverlay" class="roi-overlay" aria-hidden="true">
+              <div class="roi-box">
+                <span class="roi-label">Center Crop ROI (224&times;224)</span>
+              </div>
+            </div>
+
+            <div id="liveOverlayPill" class="live-overlay-pill hidden">
+              <span id="overlayClass">--</span>
+              <strong id="overlayConf">0.0%</strong>
+            </div>
+          </div>
+
+          <div class="controls-bar">
+            <button id="toggleCameraBtn" class="btn btn-primary" disabled>Start Camera</button>
+            <select id="cameraSelect" class="select-input" aria-label="Select camera" disabled>
+              <option value="">Default Camera</option>
+            </select>
+            <label class="btn btn-secondary file-btn">
+              Upload Photo
+              <input id="photoInput" type="file" accept="image/*" hidden />
+            </label>
+            <button id="pauseBtn" class="btn btn-secondary" disabled>Pause</button>
+            <button id="snapshotBtn" class="btn btn-secondary" disabled>Log Snapshot</button>
+          </div>
+
+          <div class="toggles-row">
+            <label class="toggle-item">
+              <input id="mirrorToggle" type="checkbox" checked />
+              <span>Mirror Webcam</span>
+            </label>
+            <label class="toggle-item">
+              <input id="squareCropToggle" type="checkbox" checked />
+              <span>Center Square Crop</span>
+            </label>
+          </div>
+
+          <div id="cameraErrorBox" class="alert alert-error hidden"></div>
+
+          <!-- Sorting Decision Banner -->
+          <div id="decisionBanner" class="decision-banner state-idle">
+            <div class="decision-title" id="decisionTitle">System Ready — Waiting for Fruit</div>
+            <div class="decision-detail" id="decisionDetail">
+              Predictions &ge; 80% held for consecutive stable frames trigger automatic servo sorting.
+            </div>
+          </div>
+
+          <!-- Simulated ESP32 Hardware Output -->
+          <div class="hardware-grid">
+            <div class="lcd-card">
+              <div class="hw-label">Simulated 16&times;2 I2C LCD</div>
+              <div class="lcd-screen" aria-label="Simulated 16x2 LCD">
+                <div id="lcdLine1" class="lcd-line">FRUIT SORTER G3 </div>
+                <div id="lcdLine2" class="lcd-line">READY  THR: 80% </div>
+              </div>
+            </div>
+
+            <div class="servo-card">
+              <div class="hw-label">Simulated ESP32 Servo Chute</div>
+              <div class="servo-readout">
+                <div class="servo-angle-row">
+                  <span id="servoAngleValue" class="servo-angle">90&deg;</span>
+                  <span id="servoTargetLabel" class="servo-target">Idle / Neutral</span>
+                </div>
+                <div class="servo-track">
+                  <div id="servoNeedle" class="servo-needle" style="left: 50%"></div>
+                </div>
+                <div class="servo-ticks">
+                  <span>30&deg; Unripe</span>
+                  <span>75&deg; Ripe</span>
+                  <span>120&deg; Over</span>
+                  <span>165&deg; Reject</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right Column: Real-Time Dashboard -->
+        <section class="panel dashboard-panel">
+          <div class="panel-header">
+            <h2>Real-Time Classification Dashboard</h2>
+            <span id="sortingStatusBadge" class="badge badge-idle">Idle</span>
+          </div>
+
+          <!-- Class Probability Bars -->
+          <div class="subcard">
+            <div class="subcard-header">
+              <h3>Live Class Probabilities</h3>
+              <span class="muted-note">Threshold line at <strong id="thresholdMarkerLabel">80%</strong></span>
+            </div>
+            <div id="probBarsContainer" class="prob-bars"></div>
+          </div>
+
+          <!-- Threshold & Debounce Gate Controls -->
+          <div class="subcard gate-controls">
+            <div class="gate-control-item">
+              <div class="gate-label-row">
+                <label for="thresholdSlider">Confidence Threshold</label>
+                <strong id="thresholdValue">80%</strong>
+              </div>
+              <input id="thresholdSlider" type="range" min="50" max="95" step="1" value="80" />
+            </div>
+
+            <div class="gate-control-item">
+              <div class="gate-label-row">
+                <label for="stableFramesSlider">Consecutive Stable Frames</label>
+                <strong id="stableFramesValue">5 frames</strong>
+              </div>
+              <input id="stableFramesSlider" type="range" min="1" max="15" step="1" value="5" />
+            </div>
+
+            <div class="stability-meter">
+              <div class="gate-label-row">
+                <span>Stability Lock Progress</span>
+                <strong id="stabilityText">0 / 5 frames</strong>
+              </div>
+              <div class="stability-track">
+                <div id="stabilityFill" class="stability-fill" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- KPI Cards -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <span class="kpi-label">Total Classified</span>
+              <strong id="kpiTotal" class="kpi-value">0</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Avg Confidence</span>
+              <strong id="kpiAvgConf" class="kpi-value">--%</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Auto-Sorted</span>
+              <strong id="kpiAutoSorted" class="kpi-value kpi-ok">0</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Manual Checks</span>
+              <strong id="kpiManualChecks" class="kpi-value kpi-warn">0</strong>
+            </div>
+          </div>
+
+          <!-- Category Counts + Most Recent -->
+          <div class="summary-split">
+            <div class="subcard">
+              <h3>Counts per Category</h3>
+              <div id="categoryCountsGrid" class="cat-counts-grid"></div>
+            </div>
+            <div class="subcard">
+              <h3>Most Recent Logged Result</h3>
+              <div id="recentCard" class="recent-card">
+                <p class="muted-note">No classifications logged yet.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Classification History Table -->
+          <div class="subcard history-card">
+            <div class="subcard-header">
+              <h3>Classification History</h3>
+              <div class="history-actions">
+                <button id="exportCsvBtn" class="btn btn-small btn-secondary" disabled>Export CSV</button>
+                <button id="clearHistoryBtn" class="btn btn-small btn-secondary" disabled>Clear</button>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="history-table">
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Source</th>
+                    <th>Classification</th>
+                    <th>Confidence</th>
+                    <th>Sorting Action</th>
+                  </tr>
+                </thead>
+                <tbody id="historyTableBody">
+                  <tr>
+                    <td colspan="5" class="empty-row">Waiting for first logged fruit classification...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
